@@ -1,0 +1,41 @@
+name: Build macOS app
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - cursor/csv-file-splitting-app-9834
+
+jobs:
+  build-macos:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Build macOS .app with PyInstaller
+        run: |
+          python -m PyInstaller --windowed --name CsvSplitter app.py
+
+      - name: Package .app as zip
+        run: |
+          ditto -c -k --sequesterRsrc --keepParent "dist/CsvSplitter.app" "dist/CsvSplitter-macOS.zip"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CsvSplitter-macOS
+          path: dist/CsvSplitter-macOS.zip
+          if-no-files-found: error
+          retention-days: 14
